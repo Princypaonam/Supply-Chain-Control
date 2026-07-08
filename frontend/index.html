@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POWERGRID Supply Chain Control Tower V5</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css?v=7">
+</head>
+<body>
+    <div class="bg-gradient"></div>
+
+    <header class="light-header">
+        <div class="logo">⚡ POWERGRID Control Tower</div>
+        <div class="header-nav">
+            <button class="nav-btn active" onclick="switchView('dashboard')">Dashboard</button>
+            <button class="nav-btn" onclick="switchView('inventory')">Inventory</button>
+            <button class="nav-btn" onclick="switchView('schedule')">Procurement Schedule</button>
+            <button class="nav-btn" onclick="openScenarioModal()">What-If Analysis</button>
+        </div>
+    </header>
+
+    <div class="main-layout">
+        <!-- Sidebar Controls -->
+        <aside class="sidebar card fade-in">
+            <h3>Project Parameters</h3>
+            <form id="forecast-form">
+                <div class="form-group">
+                    <label>Budget (Crores)</label>
+                    <input type="number" id="budget" value="100" min="1" step="any" required>
+                </div>
+                <div class="form-group">
+                    <label>Start Date</label>
+                    <input type="date" id="start_date" required>
+                </div>
+                <div class="form-group">
+                    <label>Duration (Months)</label>
+                    <input type="number" id="duration" value="12" min="1" required>
+                </div>
+                <div class="form-group">
+                    <label>Location</label>
+                    <select id="location">
+                        <option value="North">North Region</option>
+                        <option value="South">South Region</option>
+                        <option value="East">East Region</option>
+                        <option value="West">West Region</option>
+                        <option value="Central">Central Region</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Tower Type</label>
+                    <select id="tower">
+                        <option value="Suspension">Suspension</option>
+                        <option value="Tension">Tension</option>
+                        <option value="Transposition">Transposition</option>
+                        <option value="Special">Special</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Sub-station Type</label>
+                    <select id="substation">
+                        <option value="AIS">AIS</option>
+                        <option value="GIS">GIS</option>
+                        <option value="Hybrid">Hybrid</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Tax Rate (%)</label>
+                    <input type="number" id="tax" value="18" min="0" step="any">
+                </div>
+                <button type="submit" class="btn-primary" id="submit-btn">
+                    <span>Generate Master Plan</span>
+                    <div class="loader" id="loader"></div>
+                </button>
+            </form>
+        </aside>
+
+        <!-- Dynamic View Area -->
+        <main class="dynamic-area" id="main-content" style="display: none;">
+            
+            <!-- VIEW: DASHBOARD -->
+            <div id="view-dashboard" class="view-section active">
+                <div class="dashboard-grid">
+                    <!-- AI Explainer & Risks -->
+                    <section class="ai-panel card slide-up">
+                        <div class="ai-header">🤖 AI Explanatory Agent</div>
+                        <p id="ai-explanation" class="typing-text">Submit parameters to analyze...</p>
+                        <div class="risk-badges">
+                            <span class="badge" id="risk-budget">Budget Risk: Low</span>
+                            <span class="badge" id="risk-shortage">Shortage Risk: Low</span>
+                            <span class="badge" id="risk-delay">Delay Risk: Low</span>
+                            <span class="badge" id="risk-overstock">Overstock Risk: Low</span>
+                        </div>
+                        <div class="suggestions-box" id="ai-suggestions"></div>
+                    </section>
+
+                    <!-- KPI Graph Cards -->
+                    <section class="kpi-grid slide-up" style="animation-delay: 0.1s;">
+                        <div class="kpi-card card">
+                            <h4>Material Demand Timeline</h4>
+                            <canvas id="timelineChart"></canvas>
+                        </div>
+                        <div class="kpi-card card">
+                            <h4>Budget Utilization</h4>
+                            <canvas id="costChart"></canvas>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- VIEW: INVENTORY -->
+            <div id="view-inventory" class="view-section">
+                <section class="inventory-panel card fade-in-transition">
+                    <h3>Inventory Optimization Metrics</h3>
+                    <div class="inv-grid">
+                        <div class="inv-item">
+                            <h5>Steel</h5>
+                            <div class="stat">EOQ: <span id="eoq-steel" class="highlight">0</span> T</div>
+                            <div class="stat">ROP: <span id="rop-steel">0</span> T</div>
+                            <div class="stat">Safety Stock: <span id="ss-steel">0</span> T</div>
+                        </div>
+                        <div class="inv-item">
+                            <h5>Cement</h5>
+                            <div class="stat">EOQ: <span id="eoq-cement" class="highlight">0</span> m³</div>
+                            <div class="stat">ROP: <span id="rop-cement">0</span> m³</div>
+                            <div class="stat">Safety Stock: <span id="ss-cement">0</span> m³</div>
+                        </div>
+                        <div class="inv-item">
+                            <h5>Conductors</h5>
+                            <div class="stat">EOQ: <span id="eoq-conductor" class="highlight">0</span> km</div>
+                            <div class="stat">ROP: <span id="rop-conductor">0</span> km</div>
+                            <div class="stat">Safety Stock: <span id="ss-conductor">0</span> km</div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- VIEW: PROCUREMENT SCHEDULE -->
+            <div id="view-schedule" class="view-section">
+                <section class="table-panel card fade-in-transition">
+                    <div class="table-header-tabs">
+                        <h3>Procurement Schedule</h3>
+                        <div class="tabs">
+                            <button class="tab active" data-period="weekly">Weekly</button>
+                            <button class="tab" data-period="monthly">Monthly</button>
+                            <button class="tab" data-period="quarterly">Quarterly</button>
+                        </div>
+                    </div>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Period</th>
+                                    <th>Steel (Tons)</th>
+                                    <th>Cement (m³)</th>
+                                    <th>Conductor (km)</th>
+                                    <th>Transformers</th>
+                                </tr>
+                            </thead>
+                            <tbody id="schedule-tbody">
+                                <tr><td colspan="5" style="text-align:center;">Generate a plan to view schedule</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- What-If Modal -->
+    <div id="scenario-modal" class="modal">
+        <div class="modal-content card">
+            <span class="close" onclick="closeScenarioModal()">&times;</span>
+            <h2>What-If Scenario Analysis</h2>
+            <p style="color:#64748b; margin-bottom:1rem;">Modify parameters to instantly see the impact on total landed cost.</p>
+            <div class="scenario-controls">
+                <div>
+                    <label>Scenario Budget (-15%)</label>
+                    <input type="number" id="scen-budget" step="any">
+                </div>
+                <div>
+                    <label>Scenario Tax (e.g. 20%)</label>
+                    <input type="number" id="scen-tax" step="any">
+                </div>
+                <button class="btn-primary" onclick="runScenario()">Run Scenario</button>
+            </div>
+            <div id="scenario-results" style="display:none; margin-top:2rem;">
+                <h3>Impact Analysis</h3>
+                <div class="comparison">
+                    <div class="comp-box">
+                        <h4>Baseline Cost</h4>
+                        <div id="base-cost" class="val">₹0</div>
+                    </div>
+                    <div class="comp-box">
+                        <h4>Scenario Cost</h4>
+                        <div id="new-cost" class="val highlight">₹0</div>
+                    </div>
+                    <div class="comp-box">
+                        <h4>Delta</h4>
+                        <div id="delta-cost" class="val" style="color:#f43f5e;">₹0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js?v=8"></script>
+</body>
+</html>
