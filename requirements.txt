@@ -3,6 +3,7 @@ numpy
 scikit-learn
 joblib
 fastapi
-uvicorn
+uvicorn[standard]
+pydantic
 matplotlib
 seaborn

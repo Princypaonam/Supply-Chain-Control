@@ -8,9 +8,14 @@ import uvicorn
 from datetime import date
 from enum import Enum
 
-from temporal_engine import calculate_temporal_distribution
-from inventory_engine import calculate_inventory_metrics
-from risk_agent import analyze_risks_and_explain
+try:
+    from temporal_engine import calculate_temporal_distribution
+    from inventory_engine import calculate_inventory_metrics
+    from risk_agent import analyze_risks_and_explain
+except ImportError:
+    from src.temporal_engine import calculate_temporal_distribution
+    from src.inventory_engine import calculate_inventory_metrics
+    from src.risk_agent import analyze_risks_and_explain
 
 app = FastAPI(title="Supply Chain Control Tower V5")
 
@@ -22,7 +27,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-model_path = 'models/material_forecasting_model.pkl'
+model_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'models', 'material_forecasting_model.pkl')
 if os.path.exists(model_path):
     model = joblib.load(model_path)
 else:
