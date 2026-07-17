@@ -1,5 +1,7 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 import pandas as pd
 import joblib
@@ -27,12 +29,28 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-model_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'models', 'material_forecasting_model.pkl')
+base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+model_path = os.path.join(base_dir, 'models', 'material_forecasting_model.pkl')
 if os.path.exists(model_path):
     model = joblib.load(model_path)
 else:
     model = None
-    print("Warning: Model not found.")
+    print(f"Warning: Model not found at {model_path}")
+
+@app.get("/")
+def serve_frontend():
+    index_path = os.path.join(FRONTEND_DIR, 'index.html')
+    if os.path.exists(index_path):
+        return FileResponse(index_path)
+    return {"message": "Supply Chain Control Tower API", "docs": "/docs", "predict": "POST /predict"}
+
+@app.get("/style.css")
+def serve_css():
+    return FileResponse(os.path.join(FRONTEND_DIR, 'style.css'), media_type='text/css')
+
+@app.get("/script.js")
+def serve_js():
+    return FileResponse(os.path.join(FRONTEND_DIR, 'script.js'), media_type='application/javascript')
 
 class LocationEnum(str, Enum):
     North = 'North'

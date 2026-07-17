@@ -52,7 +52,7 @@ async function fetchAndRenderData(isScenario = false, scenBudget = null, scenTax
     };
 
     try {
-        const response = await fetch('http://localhost:8002/predict', {
+        const response = await fetch('/predict', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
